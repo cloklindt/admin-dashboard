@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "skill-usage": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["tools/mcp/skill-usage/server.js"]
+    }
+  }
+}
