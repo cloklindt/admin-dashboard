@@ -42,7 +42,7 @@ export function summarize(records) {
   const tested=records.filter(r=>r.verificationAttempts>0);
   const costs=verified.filter(r=>r.costUsd!=null);
   return {sessions:records.length,verified:verified.length,shipped:records.filter(r=>r.shipped).length,
-    medianMinutes:percentile(.5),p90Minutes:percentile(.9),firstPassVerified: tested.length?verified.filter(r=>r.verificationAttempts===1).length/tested.length:null,
+    medianMinutes:durations.length ? (durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2 : null,p90Minutes:percentile(.9),firstPassVerified: tested.length?verified.filter(r=>r.verificationAttempts===1).length/tested.length:null,
     reviewCycles:sum('reviewCycles'),manualInterventions:sum('manualInterventions'),regressions:sum('regressions'),
     journeySuccess:sum('journeysTotal')?sum('journeysPassed')/sum('journeysTotal'):null,
     meanKnownCostPerVerified:costs.length?costs.reduce((a,r)=>a+r.costUsd,0)/costs.length:null, knownCostCoverage:verified.length?costs.length/verified.length:null};
