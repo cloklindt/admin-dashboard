@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { recordSession, readSummary } from './development-telemetry.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DATA_FILE = resolve(__dirname, '../../public/skill-usage.json')
@@ -116,6 +117,28 @@ server.tool(
     }
   }
 )
+
+
+// Outcome telemetry is deliberately separate from public/skill-usage.json.
+const taskCount = z.number().int().nonnegative();
+const opaqueId = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/);
+server.tool('log_development_session',
+  'Record one completed development task using opaque IDs, timestamps and numeric outcomes only. Do not send prompts, URLs, paths, personal data or secrets.',
+  {
+    id:opaqueId, project:opaqueId,
+    outcome:z.enum(['verified','failed','abandoned']),
+    approvedAt:z.string(), verifiedAt:z.string().optional(), shipped:z.boolean(),
+    verificationAttempts:taskCount, reviewCycles:taskCount, manualInterventions:taskCount,
+    regressions:taskCount, journeysPassed:taskCount, journeysTotal:taskCount,
+    costUsd:z.number().nonnegative().optional()
+  }, async record => {
+    recordSession(record);
+    return {content:[{type:'text',text:'Development session recorded locally.'}]};
+  });
+server.tool('get_development_summary',
+  'Summarize locally recorded development outcomes; optional opaque project ID and UTC since timestamp.',
+  {project:opaqueId.optional(),since:z.string().optional()},
+  async filter=>({content:[{type:'text',text:JSON.stringify(readSummary(filter),null,2)}]}));
 
 const transport = new StdioServerTransport()
 await server.connect(transport)
