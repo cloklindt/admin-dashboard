@@ -64,3 +64,220 @@ a {
 .skill-graph-node:focus-visible .skill-graph-focus-ring {
   visibility: visible;
 }
+
+.app-layout {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-sidebar {
+  width: 220px;
+  min-width: 220px;
+  border-right: 1px solid var(--color-border);
+}
+
+.app-sidebar-brand {
+  padding: 18px 16px 16px;
+}
+
+.app-nav a {
+  display: block;
+}
+
+.app-menu-toggle {
+  display: none;
+}
+
+.skill-graph-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.skill-graph-header {
+  padding: 16px 24px 12px;
+}
+
+.skill-graph-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.skill-graph-stats {
+  gap: 20px;
+}
+
+.skill-graph-hit-target {
+  display: none;
+}
+
+.skill-graph-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.skill-graph-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.skill-graph-viewport, .skill-graph-surface {
+  width: 100%;
+  height: 100%;
+}
+
+.skill-graph-viewport {
+  overflow: auto;
+}
+
+.skill-graph-surface svg {
+  display: block;
+}
+
+.skill-graph-pan-hint {
+  display: none;
+}
+
+.skill-graph-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skill-graph-filters {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+}
+
+.skill-graph-details {
+  width: 360px;
+  min-width: 360px;
+  border-left: 1px solid var(--color-border);
+}
+
+@media (max-width: 1100px), (max-height: 500px) {
+  .skill-graph-page, .skill-graph-main {
+    height: auto;
+    overflow: visible;
+  }
+  .skill-graph-main {
+    flex-direction: column;
+  }
+  .skill-graph-header, .skill-graph-header-controls {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .skill-graph-canvas {
+    display: flex;
+    flex-direction: column;
+  }
+  .skill-graph-pan-hint {
+    display: block;
+    padding: 8px 16px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+  }
+  .skill-graph-viewport {
+    height: clamp(320px, 52dvh, 560px);
+    border-block: 1px solid var(--color-border);
+  }
+  .skill-graph-surface {
+    min-width: 900px;
+    min-height: 600px;
+  }
+  .skill-graph-surface[data-view-mode="layered"] {
+    min-width: 2500px;
+  }
+  .skill-graph-legend, .skill-graph-filters {
+    position: static;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .skill-graph-legend {
+    margin: 8px 16px;
+    flex-direction: row;
+    column-gap: 12px;
+  }
+  .skill-graph-filters {
+    padding: 12px 16px 0;
+  }
+  .skill-graph-header button, .skill-graph-filters button, .skill-graph-details button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .skill-graph-details {
+    width: 100%;
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 850px) {
+  .app-layout {
+    flex-direction: column;
+  }
+  .app-sidebar {
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .app-sidebar-brand {
+    padding: 8px 16px;
+  }
+  .app-menu-toggle {
+    display: block;
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 14px;
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .app-sidebar[data-menu-open="false"] .app-nav,
+  .app-sidebar[data-menu-open="false"] .app-sidebar-footer {
+    display: none;
+  }
+  .app-nav {
+    max-height: 40dvh;
+  }
+  .app-nav a, .app-sidebar-footer button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .app-sidebar-footer button {
+    justify-content: center;
+  }
+  .skill-graph-header {
+    padding: 12px 16px;
+  }
+  .skill-graph-header-controls {
+    gap: 12px;
+  }
+  .skill-graph-stats {
+    gap: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .skill-graph-hit-target {
+    display: block;
+  }
+}
