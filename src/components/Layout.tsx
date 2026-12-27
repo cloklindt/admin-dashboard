@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { adminLogout } from '../api'
 
@@ -71,10 +72,9 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-const sidebarW = 220
-
 export default function Layout() {
   const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   function handleLogout() {
     adminLogout()
@@ -82,21 +82,17 @@ export default function Layout() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+    <div className="app-layout">
       {/* Sidebar */}
-      <aside style={{
-        width: sidebarW,
-        minWidth: sidebarW,
+      <aside className="app-sidebar" data-menu-open={menuOpen} style={{
         background: 'var(--color-surface)',
-        borderRight: '1px solid var(--color-border)',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
       }}>
         {/* Logo + wordmark */}
-        <div style={{
+        <div className="app-sidebar-brand" style={{
           display: 'flex', alignItems: 'center', gap: 10,
-          padding: '18px 16px 16px',
           borderBottom: '1px solid var(--color-border)',
         }}>
           <BipyramidLogo />
@@ -108,10 +104,13 @@ export default function Layout() {
               Admin
             </div>
           </div>
+          <button className="app-menu-toggle" aria-expanded={menuOpen} aria-controls="app-nav" onClick={() => setMenuOpen(open => !open)}>
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
         </div>
 
         {/* Nav groups */}
-        <nav style={{ flex: 1, padding: '8px 8px', overflowY: 'auto' }}>
+        <nav id="app-nav" className="app-nav" onClick={e => { if ((e.target as Element).closest('a')) setMenuOpen(false) }} style={{ flex: 1, padding: '8px 8px', overflowY: 'auto' }}>
           {/* Command Center — always first, standalone */}
           <NavLink
             to="/command-center"
@@ -164,7 +163,6 @@ export default function Layout() {
                   key={path}
                   to={path}
                   style={({ isActive }) => ({
-                    display: 'block',
                     padding: '6px 10px',
                     borderRadius: 6,
                     fontSize: '12.5px',
@@ -184,7 +182,7 @@ export default function Layout() {
         </nav>
 
         {/* Footer: user + logout */}
-        <div style={{
+        <div className="app-sidebar-footer" style={{
           borderTop: '1px solid var(--color-border)',
           padding: '12px 14px',
         }}>
@@ -207,7 +205,7 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <main style={{ flex: 1, overflow: 'auto', background: 'var(--color-bg)' }}>
+      <main style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: 'auto', background: 'var(--color-bg)' }}>
         <Outlet />
       </main>
     </div>

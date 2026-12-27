@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/graph", "destination": "/graph/index.html" },
+    { "source": "/(login|command-center|tester-links|feedback|nav-analytics|webhooks|security|audit-log|risk-rating|event-stream|metric-snapshots|autonomy|company-crm|feedback-triage|feature-flags|experimentation|skill-graph)", "destination": "/index.html" }
+  ]
+}

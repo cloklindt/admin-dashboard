@@ -356,7 +356,7 @@ function simulate(nodes: SkillNode[], edges: SkillEdge[], width: number, height:
  * Component
  * ──────────────────────────────────────────────────────────────────── */
 
-export default function SkillGraphPage() {
+export default function SkillGraphPage({ showUsage = true }: { showUsage?: boolean } = {}) {
   const svgRef = useRef<SVGSVGElement>(null)
   const nodesRef = useRef<SkillNode[]>([])
   const alphaRef = useRef(1)
@@ -367,6 +367,9 @@ export default function SkillGraphPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('network')
   const [usageData, setUsageData] = useState<UsageData | null>(null)
   const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const revealDetailsRef = useRef(false)
   const [dimensions, setDimensions] = useState({ w: 900, h: 600 })
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -381,13 +384,14 @@ export default function SkillGraphPage() {
     return () => ro.disconnect()
   }, [])
 
-  // Load usage data
+  // Load usage data only where telemetry is configured.
   useEffect(() => {
+    if (!showUsage) return
     fetch('/skill-usage.json')
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d) setUsageData(d as UsageData) })
       .catch(() => {})
-  }, [])
+  }, [showUsage])
 
   useEffect(() => {
     nodesRef.current = initNodes(dimensions.w, dimensions.h)
@@ -403,12 +407,14 @@ export default function SkillGraphPage() {
   // loopRef lets drag restart the loop when alpha is bumped.
   const loopRunningRef = useRef(false)
   const tickRef = useRef(0)
+  const dimensionsRef = useRef(dimensions)
+  dimensionsRef.current = dimensions
   const startLoop = useCallback(() => {
     if (loopRunningRef.current) return
     loopRunningRef.current = true
     function loop() {
       if (alphaRef.current > 0.001) {
-        simulate(nodesRef.current, rawEdges, dimensions.w, dimensions.h, alphaRef.current)
+        simulate(nodesRef.current, rawEdges, dimensionsRef.current.w, dimensionsRef.current.h, alphaRef.current)
         alphaRef.current *= 0.985
         tickRef.current++
         setTick(tickRef.current)
@@ -457,7 +463,10 @@ export default function SkillGraphPage() {
       const { id, moved } = dragRef.current
       const node = nodesRef.current.find(n => n.id === id)
       if (node) { node.fx = null; node.fy = null }
-      if (!moved) toggleNodeSelection(id)
+      if (!moved) {
+        revealDetailsRef.current = true
+        toggleNodeSelection(id)
+      }
       dragRef.current = null
     }
     window.addEventListener('mousemove', onMouseMove)
@@ -476,6 +485,13 @@ export default function SkillGraphPage() {
     dragRef.current = { id, startX: e.clientX, startY: e.clientY, moved: false }
     node.fx = node.x; node.fy = node.y
   }, [])
+
+  useEffect(() => {
+    if (revealDetailsRef.current && selected && window.matchMedia('(max-width: 1100px), (max-height: 500px)').matches) {
+      detailRef.current?.scrollIntoView({ block: 'start' })
+    }
+    revealDetailsRef.current = false
+  }, [selected])
 
   // Derived
   const nodes = nodesRef.current
@@ -500,10 +516,9 @@ export default function SkillGraphPage() {
   const agentCount = nodes.filter(n => n.type === 'agent').length
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="skill-graph-page">
       {/* Header */}
-      <div style={{
-        padding: '16px 24px 12px',
+      <div className="skill-graph-header" style={{
         borderBottom: '1px solid var(--color-border)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         flexShrink: 0,
@@ -516,7 +531,7 @@ export default function SkillGraphPage() {
             Interactive map of all AI skills, agents, and rules powering this project
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div className="skill-graph-header-controls">
           {/* View toggle */}
           <div style={{ display: 'flex', gap: 2, background: 'var(--color-surface)', borderRadius: 6, padding: 2, border: '1px solid var(--color-border)' }}>
             {(['network', 'layered'] as ViewMode[]).map(m => (
@@ -533,7 +548,7 @@ export default function SkillGraphPage() {
           </div>
 
           {/* Stats */}
-          <div style={{ display: 'flex', gap: 20, fontSize: '11px', color: 'var(--color-text-muted)' }}>
+          <div className="skill-graph-stats" style={{ display: 'flex', fontSize: '11px', color: 'var(--color-text-muted)' }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '18px', fontWeight: 600, color: '#6366f1', lineHeight: 1 }}>{commandCount}</div>
               commands
@@ -551,9 +566,28 @@ export default function SkillGraphPage() {
       </div>
 
       {/* Main */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div className="skill-graph-main">
         {/* Canvas */}
-        <div ref={containerRef} style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+        <div className="skill-graph-canvas">
+          {/* Filters */}
+          <div className="skill-graph-filters" style={{ display: 'flex', gap: 4 }}>
+            {(['all', 'command', 'agent', 'rule'] as const).map(f => (
+              <button key={f} onClick={() => setFilter(f === filter ? 'all' : f)}
+                style={{
+                  background: filter === f ? (f === 'all' ? 'rgba(99,102,241,0.15)' : TYPE_COLOR[f as NodeType] + '20') : 'rgba(15,15,18,0.9)',
+                  border: `1px solid ${filter === f ? (f === 'all' ? '#6366f1' : TYPE_COLOR[f as NodeType]) : 'var(--color-border)'}`,
+                  borderRadius: 6, padding: '5px 12px', cursor: 'pointer',
+                  fontSize: '11px', fontFamily: 'Inter, system-ui, sans-serif',
+                  color: filter === f ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
+                  transition: 'all 0.15s',
+                }}>
+                {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1) + 's'}
+              </button>
+            ))}
+          </div>
+          <p className="skill-graph-pan-hint">Swipe or scroll to explore · Tap a node for details</p>
+          <div ref={viewportRef} className="skill-graph-viewport">
+          <div ref={containerRef} className="skill-graph-surface" data-view-mode={viewMode}>
           <svg ref={svgRef} role="group" aria-label="Skill graph nodes" width={dimensions.w} height={dimensions.h}
             style={{ background: 'var(--color-bg)' }}
             onMouseDown={() => { if (!dragRef.current) setSelected(null) }}
@@ -627,6 +661,10 @@ export default function SkillGraphPage() {
               return (
                 <g key={n.id} className="skill-graph-node" style={{ cursor: 'pointer' }}
                   role="button" tabIndex={0} aria-label={`${n.title} (${n.label})`} aria-pressed={isS}
+                  onFocus={e => {
+                    const ring = e.currentTarget.querySelector('.skill-graph-focus-ring')
+                    ring?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                  }}
                   onKeyDown={e => {
                     if (e.key !== 'Enter' && e.key !== ' ') return
                     e.preventDefault()
@@ -663,6 +701,7 @@ export default function SkillGraphPage() {
                     fill="none" stroke="var(--color-text-primary)" strokeWidth={2}
                     style={{ pointerEvents: 'none' }}
                   />
+                  <circle className="skill-graph-hit-target" cx={n.x} cy={n.y} r={Math.max(n.r, 22)} fill="transparent" />
                   {/* Usage count badge */}
                   {usage && usage.count > 0 && (
                     <>
@@ -689,22 +728,23 @@ export default function SkillGraphPage() {
               )
             })}
           </svg>
+          </div>
+          </div>
 
           {/* Legend */}
-          <div style={{
-            position: 'absolute', bottom: 16, left: 16,
+          <div className="skill-graph-legend" style={{
             background: 'rgba(15,15,18,0.92)', backdropFilter: 'blur(8px)',
             border: '1px solid var(--color-border)', borderRadius: 8,
             padding: '12px 16px', fontSize: '10px', color: 'var(--color-text-muted)',
-            display: 'flex', flexDirection: 'column', gap: 6,
+            display: 'flex',
           }}>
-            <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 2 }}>Nodes</div>
+            <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Nodes</div>
             {(Object.entries(TYPE_LABEL) as [NodeType, string][]).map(([t, l]) => (
               <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <div style={{ width: 8, height: 8, borderRadius: '50%', background: TYPE_COLOR[t] }} />{l}
               </div>
             ))}
-            <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: 6, marginBottom: 2 }}>Edges</div>
+            <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Edges</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#6366f1" strokeWidth="1.5"/></svg>dispatches
             </div>
@@ -716,29 +756,12 @@ export default function SkillGraphPage() {
             </div>
           </div>
 
-          {/* Filters */}
-          <div style={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 4 }}>
-            {(['all', 'command', 'agent', 'rule'] as const).map(f => (
-              <button key={f} onClick={() => setFilter(f === filter ? 'all' : f)}
-                style={{
-                  background: filter === f ? (f === 'all' ? 'rgba(99,102,241,0.15)' : TYPE_COLOR[f as NodeType] + '20') : 'rgba(15,15,18,0.9)',
-                  border: `1px solid ${filter === f ? (f === 'all' ? '#6366f1' : TYPE_COLOR[f as NodeType]) : 'var(--color-border)'}`,
-                  borderRadius: 6, padding: '5px 12px', cursor: 'pointer',
-                  fontSize: '11px', fontFamily: 'Inter, system-ui, sans-serif',
-                  color: filter === f ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
-                  transition: 'all 0.15s',
-                }}>
-                {f === 'all' ? 'All' : f.charAt(0).toUpperCase() + f.slice(1) + 's'}
-              </button>
-            ))}
-          </div>
+
         </div>
 
         {/* ── Detail panel ────────────────────────────────────────── */}
         {selectedNode && (
-          <div style={{
-            width: 360, minWidth: 360,
-            borderLeft: '1px solid var(--color-border)',
+          <div ref={detailRef} className="skill-graph-details" style={{
             background: 'var(--color-surface)',
             overflowY: 'auto', flexShrink: 0,
           }}>
@@ -754,7 +777,12 @@ export default function SkillGraphPage() {
                 <span style={{ fontSize: '13px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", color: 'var(--color-text-primary)' }}>
                   {selectedNode.label}
                 </span>
-                <button aria-label="Close skill details" onClick={() => setSelected(null)} style={{
+                <button aria-label="Close skill details" onClick={() => {
+                  setSelected(null)
+                  if (window.matchMedia('(max-width: 1100px), (max-height: 500px)').matches) {
+                    viewportRef.current?.scrollIntoView({ block: 'nearest' })
+                  }
+                }} style={{
                   marginLeft: 'auto', background: 'none', border: 'none',
                   color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 16, padding: 4,
                 }}>&times;</button>
