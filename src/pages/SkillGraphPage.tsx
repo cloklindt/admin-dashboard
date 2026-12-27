@@ -429,6 +429,10 @@ export default function SkillGraphPage() {
     startLoop()
   }, [startLoop])
 
+  const toggleNodeSelection = useCallback((id: string) => {
+    setSelected(prev => prev === id ? null : id)
+  }, [])
+
   // Click vs drag: use mousedown/mousemove/mouseup (reliable in SVG unlike pointer events).
   // Track movement distance: <5px = click (select), >=5px = drag (reposition).
   useEffect(() => {
@@ -453,9 +457,7 @@ export default function SkillGraphPage() {
       const { id, moved } = dragRef.current
       const node = nodesRef.current.find(n => n.id === id)
       if (node) { node.fx = null; node.fy = null }
-      if (!moved) {
-        setSelected(prev => prev === id ? null : id)
-      }
+      if (!moved) toggleNodeSelection(id)
       dragRef.current = null
     }
     window.addEventListener('mousemove', onMouseMove)
@@ -464,7 +466,7 @@ export default function SkillGraphPage() {
       window.removeEventListener('mousemove', onMouseMove)
       window.removeEventListener('mouseup', onMouseUp)
     }
-  }, [])
+  }, [toggleNodeSelection])
 
   const handleNodeMouseDown = useCallback((e: React.MouseEvent, id: string) => {
     e.preventDefault()
@@ -552,7 +554,7 @@ export default function SkillGraphPage() {
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* Canvas */}
         <div ref={containerRef} style={{ flex: 1, minWidth: 0, position: 'relative' }}>
-          <svg ref={svgRef} width={dimensions.w} height={dimensions.h}
+          <svg ref={svgRef} role="group" aria-label="Skill graph nodes" width={dimensions.w} height={dimensions.h}
             style={{ background: 'var(--color-bg)' }}
             onMouseDown={() => { if (!dragRef.current) setSelected(null) }}
           >
@@ -623,7 +625,17 @@ export default function SkillGraphPage() {
               const maxCount = usageData ? Math.max(...Object.values(usageData.usage).map(u => u.count), 1) : 1
               const heatOpacity = usage ? Math.min(0.4, (usage.count / maxCount) * 0.4 + 0.05) : 0
               return (
-                <g key={n.id} style={{ cursor: 'pointer' }}
+                <g key={n.id} className="skill-graph-node" style={{ cursor: 'pointer' }}
+                  role="button" tabIndex={0} aria-label={`${n.title} (${n.label})`} aria-pressed={isS}
+                  onKeyDown={e => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return
+                    e.preventDefault()
+                    if (!e.repeat) toggleNodeSelection(n.id)
+                  }}
+                  onClick={e => {
+                    // Assistive-technology clicks have no pointer mouseup.
+                    if (e.detail === 0) toggleNodeSelection(n.id)
+                  }}
                   onMouseDown={e => handleNodeMouseDown(e, n.id)}
                   onMouseEnter={() => setHovered(n.id)}
                   onMouseLeave={() => setHovered(null)}
@@ -646,6 +658,10 @@ export default function SkillGraphPage() {
                     stroke={TYPE_COLOR[n.type]}
                     strokeWidth={isH || isS ? 3 : 1.8}
                     strokeOpacity={0.8} opacity={opacity}
+                  />
+                  <circle className="skill-graph-focus-ring" cx={n.x} cy={n.y} r={n.r + 6}
+                    fill="none" stroke="var(--color-text-primary)" strokeWidth={2}
+                    style={{ pointerEvents: 'none' }}
                   />
                   {/* Usage count badge */}
                   {usage && usage.count > 0 && (
@@ -738,7 +754,7 @@ export default function SkillGraphPage() {
                 <span style={{ fontSize: '13px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", color: 'var(--color-text-primary)' }}>
                   {selectedNode.label}
                 </span>
-                <button onClick={() => setSelected(null)} style={{
+                <button aria-label="Close skill details" onClick={() => setSelected(null)} style={{
                   marginLeft: 'auto', background: 'none', border: 'none',
                   color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: 16, padding: 4,
                 }}>&times;</button>

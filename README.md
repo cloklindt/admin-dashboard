@@ -63,6 +63,18 @@ docker build -t admin-dashboard .
 docker run -e API_BASE_URL=https://your-api.example.com -p 80:80 admin-dashboard
 ```
 
+### Skill Graph keyboard regression check
+
+With the local development or preview server running and Playwright CLI installed, use a fresh browser session:
+
+```bash
+playwright-cli -s=skill-graph-check open http://127.0.0.1:5175/login
+playwright-cli -s=skill-graph-check run-code --filename=tools/tests/skill-graph-keyboard.js
+playwright-cli -s=skill-graph-check close
+```
+
+The check supplies isolated synthetic auth and usage fixtures, aborts backend API requests, and exercises Tab, Enter, Space, pointer selection and drag in the browser. Use the actual local port if different.
+
 ## Architecture
 
 - **Zero external backend coupling** — all API communication via `src/api.ts`
