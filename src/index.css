@@ -52,3 +52,15 @@ a {
   color: var(--color-accent);
   text-decoration: none;
 }
+
+.skill-graph-node:focus-visible {
+  outline: none;
+}
+
+.skill-graph-focus-ring {
+  visibility: hidden;
+}
+
+.skill-graph-node:focus-visible .skill-graph-focus-ring {
+  visibility: visible;
+}
