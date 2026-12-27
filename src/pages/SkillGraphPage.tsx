@@ -356,7 +356,7 @@ function simulate(nodes: SkillNode[], edges: SkillEdge[], width: number, height:
  * Component
  * ──────────────────────────────────────────────────────────────────── */
 
-export default function SkillGraphPage() {
+export default function SkillGraphPage({ showUsage = true }: { showUsage?: boolean } = {}) {
   const svgRef = useRef<SVGSVGElement>(null)
   const nodesRef = useRef<SkillNode[]>([])
   const alphaRef = useRef(1)
@@ -384,13 +384,14 @@ export default function SkillGraphPage() {
     return () => ro.disconnect()
   }, [])
 
-  // Load usage data
+  // Load usage data only where telemetry is configured.
   useEffect(() => {
+    if (!showUsage) return
     fetch('/skill-usage.json')
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d) setUsageData(d as UsageData) })
       .catch(() => {})
-  }, [])
+  }, [showUsage])
 
   useEffect(() => {
     nodesRef.current = initNodes(dimensions.w, dimensions.h)

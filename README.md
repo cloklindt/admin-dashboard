@@ -81,3 +81,36 @@ The check supplies isolated synthetic auth and usage fixtures, aborts backend AP
 - **JWT authentication** — token stored in localStorage, auto-redirects to login on expiry
 - **CSS variables only** — no hardcoded colors, theme customizable via `:root`
 - **Lazy-loaded pages** — each page is code-split for fast initial load
+
+### Skill Graph mobile regression check
+
+With the local development server running:
+
+```bash
+playwright-cli -s=skill-graph-mobile open http://127.0.0.1:5175/login --browser=chrome --mobile
+playwright-cli -s=skill-graph-mobile run-code --filename=tools/tests/skill-graph-mobile.js
+playwright-cli -s=skill-graph-mobile close
+```
+
+### Private hosted dashboard
+
+`npm run build:hosted` creates the full SPA plus the `/graph/` catalog entry from
+`SkillGraphPage`. This build deliberately omits the public directory and therefore
+all skill-usage telemetry. The catalog reads the static repository graph and does
+not require an admin API session. `/skill-graph` and all other original admin
+routes still use the existing JWT login gate.
+
+Deploy this build only to the Vercel project with **Vercel Authentication / All
+Deployments** enabled. Verify protection before uploading the contents of `dist/`
+and the routing configuration in `tools/hosted-vercel.json` as `vercel.json` at
+the deployment root. The same-origin `/api` backend is not configured by this
+static build; connect the real backend separately before using admin operations.
+
+To check the hosted build locally, use `npm run preview` after building, then run
+the touch-enabled hosted catalog check in a fresh browser session:
+
+```bash
+playwright-cli -s=hosted-graph open http://127.0.0.1:4173/graph/ --browser=chrome --mobile
+playwright-cli -s=hosted-graph run-code --filename=tools/tests/skill-graph-hosted.js
+playwright-cli -s=hosted-graph close
+```
